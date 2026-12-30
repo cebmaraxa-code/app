@@ -3,7 +3,7 @@
 <title>Cadastro de voluntários</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com https://viacep.com.br https://brasilapi.com.br; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -72,12 +72,13 @@ input:not([type=checkbox]),select{width:100%;height:48px;padding:0 13px;font:16p
 .chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:16px}.chk input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--act)}
 dl{display:grid;gap:18px;margin:22px 0}dt{font-weight:800;font-size:16px}dd{margin:0;font-size:18px;overflow-wrap:anywhere}
 #view .row{margin-top:26px}
+#cepMsg{align-self:start;padding-top:36px;font-size:15px;color:var(--soft)}#cepMsg.ok{color:var(--ink);font-weight:700}#cepMsg.no{color:var(--bad);font-weight:700}
 ::placeholder{color:var(--soft);opacity:1}
 .code{background:var(--zone);color:var(--ink);border-radius:16px;padding:18px 20px;margin-bottom:28px;display:grid;gap:10px}
 .code output{font:700 clamp(20px,5vw,28px)/1.2 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.code button{justify-self:start;border-color:currentColor;color:inherit}
 #find{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px;border-radius:16px;background:var(--zone);margin-bottom:28px}
 #find .f{grid-column:1}.hp{position:absolute;left:-9999px}
-@media(max-width:480px){.f3,.f:has(#rua){grid-column:span 6}.f:has(#cep){grid-column:span 3}.f:has(#comp){grid-column:span 4}}
+@media(max-width:480px){.f3,.f:has(#rua){grid-column:span 6}.f:has(#cep){grid-column:span 3}#cepMsg{grid-column:span 6;padding:0;margin-top:-8px}.f:has(#comp){grid-column:span 4}}
 </style>
 <p id="load" role="status" hidden></p>
 <p id="note" role="status" hidden></p>
@@ -94,8 +95,9 @@ dl{display:grid;gap:18px;margin:22px 0}dt{font-weight:800;font-size:16px}dd{marg
 <p class="f" id="minor" hidden>Menores de 18 anos também precisam da autorização de um responsável legal. Combine isso com a equipe da obra social.</p>
 </fieldset>
 <fieldset><legend>Endereço</legend>
-<div class="f f2"><label for="cep">CEP</label><input id="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off" aria-describedby="e-cep"><span class="err" id="e-cep"></span></div>
-<div class="f f4"><label for="rua">Rua ou avenida</label><input id="rua" maxlength="150" autocomplete="off" aria-describedby="e-rua"><span class="err" id="e-rua"></span></div>
+<div class="f f2"><label for="cep">CEP</label><input id="cep" inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off" aria-describedby="e-cep cepMsg"><span class="err" id="e-cep"></span></div>
+<p class="f f4" id="cepMsg" role="status">Digite o CEP para buscar o endereço. Só o CEP é enviado ao serviço de busca.</p>
+<div class="f"><label for="rua">Rua ou avenida</label><input id="rua" maxlength="150" autocomplete="off" aria-describedby="e-rua"><span class="err" id="e-rua"></span></div>
 <div class="f f2"><label for="num">Número</label><input id="num" maxlength="12" placeholder="ou s/n" aria-describedby="e-num"><span class="err" id="e-num"></span></div>
 <div class="f f4"><label for="comp">Complemento <small>se houver</small></label><input id="comp" maxlength="80" autocomplete="off"></div>
 <div class="f"><label for="bairro">Bairro</label><input id="bairro" maxlength="80" aria-describedby="e-bairro"><span class="err" id="e-bairro"></span></div>
@@ -129,8 +131,8 @@ dialog{border:0;border-radius:20px;padding:26px;max-width:min(460px,calc(100vw -
 <script>
 {
 // ===== CONFIGURE AQUI =====
-const URL_SCRIPT='https://script.google.com/macros/s/AKfycbzGM_GxzXCnnE8f0q1X_AlnHIDkjs4SKVXpSHJMlcwzYxYNnFNLL_slvRminxivBCWPIw/exec';  // URL do Apps Script, terminada em /exec
-const CONTATO='cebm.araxa@gmail.com';     // e-mail ou telefone para dúvidas sobre os dados
+const URL_SCRIPT='';  // URL do Apps Script, terminada em /exec
+const CONTATO='';     // e-mail ou telefone para dúvidas sobre os dados
 // ==========================
 const $=i=>document.getElementById(i),F=['nome','nasc','tel','email','cep','rua','num','comp','bairro','cidade','uf'],TERMO='2026-12-v2';
 const ready=/^https:\/\/script\.google\.com\/.+\/exec$/.test(URL_SCRIPT);
@@ -149,6 +151,33 @@ const addr=r=>`${r.rua}, ${r.num}${r.comp?', '+r.comp:''}, ${r.bairro}, ${r.cida
 let aberto=false;
 const M={nome:p=>aberto?p.nome:String(p.nome||'').split(' ').map((w,i)=>i&&w.length>3?w[0]+'•••':w).join(' '),nasc:p=>aberto?br(parse(p.nasc)):'••/••/••••',tel:p=>!p.tel?'':aberto?p.tel:p.tel.slice(0,5)+'•••••-'+p.tel.slice(-4),email:p=>!p.email?'':aberto?p.email:p.email[0]+'•••@'+p.email.split('@').pop(),addr:p=>aberto?addr(p):`••••••, ${p.bairro}, ${p.cidade}/${p.uf}`};
 const olhos=()=>['eye','eyeT'].forEach(i=>{const b=$(i);if(b){b.textContent=aberto?'Ocultar dados':'Mostrar dados';b.setAttribute('aria-pressed',aberto)}});
+// busca de endereço pelo CEP: os campos ficam sempre livres para digitar
+const CEP_INI=$('cepMsg').textContent,CEP_FONTES=[
+ [c=>`https://viacep.com.br/ws/${c}/json/`,j=>({rua:j.logradouro,bairro:j.bairro,cidade:j.localidade,uf:j.uf})],
+ [c=>`https://brasilapi.com.br/api/cep/v1/${c}`,j=>({rua:j.street,bairro:j.neighborhood,cidade:j.city,uf:j.state})]];
+const FAIXAS=[[10,'SP'],[200,'RJ'],[290,'ES'],[300,'MG'],[400,'BA'],[490,'SE'],[500,'PE'],[570,'AL'],[580,'PB'],[590,'RN'],[600,'CE'],[640,'PI'],[650,'MA'],[660,'PA'],[689,'AP'],[690,'AM'],[693,'RR'],[694,'AM'],[699,'AC'],[700,'DF'],[728,'GO'],[730,'DF'],[737,'GO'],[768,'RO'],[770,'TO'],[780,'MT'],[790,'MS'],[800,'PR'],[880,'SC'],[900,'RS']];
+const ufDo=c=>{const n=+c.slice(0,3);let u='';for(const [i,x] of FAIXAS)if(n>=i)u=x;return u};
+const AUTO=['rua','bairro','cidade','uf'];let auto={},cepAtual='',cepBusca=null;
+const cepMsg=(t,k='')=>{$('cepMsg').textContent=t;$('cepMsg').className='f f4 '+k};
+function cepParar(){cepBusca?.abort();cepBusca=null;cepAtual='';cepMsg(CEP_INI)}
+// põe o endereço nos campos sem apagar o que a pessoa digitou durante a busca
+function cepPor(e,antes){for(const k of AUTO){const v=String(e[k]||'').trim().slice(0,150);if($(k).value!==antes[k])continue;
+  if(v)$(k).value=v;else if(auto[k]&&$(k).value===auto[k])$(k).value='';
+  auto[k]=v;if($(k).value)check(k)}badge()}
+async function cepBuscar(){const c=$('cep').value.replace(/\D/g,'');
+ if(c.length<8){if(cepAtual)cepParar();return}if(c===cepAtual)return;
+ cepBusca?.abort();cepAtual=c;const ctl=cepBusca=new AbortController(),antes=Object.fromEntries(AUTO.map(k=>[k,$(k).value]));
+ if(!CEP_FONTES.length){const uf=ufDo(c);if(uf){$('uf').value=uf;check('uf');badge()}cepMsg('Estado preenchido pelo CEP. Digite a rua, o bairro e a cidade.');return}
+ cepMsg('Buscando endereço…');let e=null,naoExiste=false;
+ for(const [url,ler] of CEP_FONTES){const t=setTimeout(()=>lim.abort(),6000),lim=new AbortController(),fim=()=>lim.abort();ctl.signal.addEventListener('abort',fim);
+  try{const x=await fetch(url(c),{signal:lim.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(x.status===404)naoExiste=true;else if(x.ok){const j=await x.json();if(j.erro)naoExiste=true;else{const d=ler(j);if(d.cidade&&d.uf)e=d}}}catch{}
+  clearTimeout(t);if(ctl.signal.aborted)return;if(e)break}
+ cepBusca=null;
+ if(e){cepPor(e,antes);const foco=document.activeElement===$('cep');
+  if(e.rua){cepMsg('Endereço encontrado. Confira e informe o número.','ok');if(foco)$('num').focus()}
+  else{cepMsg('Este CEP não traz a rua. Digite a rua e confira os outros campos.','ok');if(foco)$('rua').focus()}return}
+ cepPor({uf:ufDo(c)},antes);
+ cepMsg(naoExiste?'CEP não encontrado. Confira o número ou digite o endereço abaixo.':'Não foi possível buscar o endereço agora. Digite os dados abaixo.','no')}
 const vals=()=>Object.fromEntries(F.map(k=>[k,$(k).value.trim().replace(/\s+/g,' ')]));
 const fill=r=>F.forEach(k=>$(k).value=r?.[k]||'');
 const iso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
@@ -183,7 +212,7 @@ function render(){
 }
 
 $('form').addEventListener('input',e=>{const k=e.target.id;
- if(k==='cep'){const d=e.target.value.replace(/\D/g,'').slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d}
+ if(k==='cep'){const d=e.target.value.replace(/\D/g,'').slice(0,8);e.target.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;cepBuscar()}
  if(k==='tel'){let d=e.target.value.replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);const n=d.length>10?7:6;e.target.value=d.length>n?`(${d.slice(0,2)}) ${d.slice(2,n)}-${d.slice(n)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d}
  if($(k).getAttribute('aria-invalid')==='true')check(k);badge()});
 $('form').addEventListener('focusout',e=>{const k=e.target.id;if(bad[k]&&k!=='ok'&&e.target.value)check(k)});
@@ -196,7 +225,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(!ready||busy
  busy=false;render();if(!editing&&rec)scrollTo(0,0)});
 $('edit').onclick=()=>{editing=true;fill(rec);const novoTermo=rec.termo!==TERMO;$('ok').checked=!novoTermo;note(novoTermo?'O texto da autorização mudou e agora inclui telefone e e-mail. Leia e autorize de novo para salvar.':'');clear();render();$('nome').focus()};
 $('cancel').onclick=()=>{editing=false;clear();render()};
-function clear(){for(const k in bad){$('e-'+k).textContent='';$(k).removeAttribute('aria-invalid')}$('msg').textContent=''}
+function clear(){cepParar();auto={};for(const k in bad){$('e-'+k).textContent='';$(k).removeAttribute('aria-invalid')}$('msg').textContent=''}
 $('revoke').onclick=()=>{$('dlgE').textContent='';$('dlg').showModal()};$('no').onclick=()=>$('dlg').close();
 $('yes').onclick=async()=>{$('yes').disabled=true;try{await api('excluir',codigo);reset();$('dlg').close();note('Autorização retirada e cadastro excluído.');render()}catch(x){$('dlgE').textContent=why(x)||'Não foi possível excluir agora. Tente de novo.'}$('yes').disabled=false};
 
